@@ -55,7 +55,7 @@ export default async function FlowPage() {
           />
           <FlowStep
             title="進入行事曆"
-            description="甘特圖上看得到已核准（綠）和待審（灰）的假單。也可以把個人、團隊或全公司的請假行事曆訂閱到手機或 Google 行事曆，只會同步已核准的假單。"
+            description="甘特圖上看得到已核准（實心）和待審核（斜線）的假單，三角形是半天。也可以把個人、團隊或全公司的請假行事曆訂閱到手機或 Google 行事曆，只會同步已核准的假單。"
             isLast
           />
         </ul>

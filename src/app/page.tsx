@@ -1,6 +1,7 @@
 import { auth } from "@/auth"
 import { prisma } from "@/lib/db"
 import { getUserLeaveBalance } from "@/lib/leave-utils"
+import { isAnnualLeaveTypeName } from "@/lib/annual-grant-calc"
 import { formatTaipeiDate, formatTaipeiDateISO, startOfYearUTC, todayStartUTCFromTaipei, currentYearTaipei } from "@/lib/date-format"
 import { Calendar, Info } from "lucide-react"
 import Link from "next/link"
@@ -58,14 +59,21 @@ export default async function DashboardPage() {
       })
   )
 
-  // 已寫入、尚未生效的明年特休（顯示「將於 1/1 生效」）
+  // 已發放、1/1 才併入餘額的明年特休；員工現在就能預請，所以一併算出已預請天數
   const upcoming = await prisma.annualLeaveGrant.findFirst({
     where: { userId: user.id, kind: "ANNUAL", voidedAt: null, effectiveAt: { gt: todayStart } },
     orderBy: { effectiveAt: "asc" },
-    select: { year: true, amount: true },
+    select: { year: true, amount: true, effectiveAt: true },
   })
+  const annualIds = leaveTypes.filter((lt) => isAnnualLeaveTypeName(lt.name)).map((lt) => lt.id)
+  const booked = upcoming
+    ? (await prisma.leaveRequest.aggregate({
+        _sum: { durationDays: true },
+        where: { userId: user.id, leaveTypeId: { in: annualIds }, status: { in: ["PENDING", "APPROVED"] }, startDate: { gte: upcoming.effectiveAt } },
+      }))._sum.durationDays ?? 0
+    : 0
   const balancesWithUpcoming = balances.map((b) =>
-    b.type.includes("特休") && upcoming ? { ...b, upcoming: { year: upcoming.year!, amount: upcoming.amount } } : b)
+    isAnnualLeaveTypeName(b.type) && upcoming ? { ...b, upcoming: { year: upcoming.year!, amount: upcoming.amount, booked } } : b)
 
   const history = await prisma.leaveRequest.findMany({
     where: {

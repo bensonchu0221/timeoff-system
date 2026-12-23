@@ -1,12 +1,14 @@
 "use client"
 
+import { upcomingAnnualText } from "@/lib/apply-balance"
+
 type Balance = {
   type: string
   total: number
   used: number
   remaining: number
-  // 已寫入但尚未生效的明年特休（12/1 排程或 HR 提前發放）
-  upcoming?: { year: number; amount: number } | null
+  // 已發放的明年特休（12/1 排程或 HR 提前發放）與已預請天數；1/1 起併入上方餘額，不再顯示
+  upcoming?: { year: number; amount: number; booked: number } | null
 }
 
 // 特休改曆年制累計後，「年度」概念對特休不再適用；標題改為「假別額度（截至今日）」
@@ -23,7 +25,7 @@ export function BalanceSummary({ balances }: { balances: Balance[] }) {
             <div className="stat-value text-xl font-bold text-gray-900">{b.remaining}</div>
             <div className="stat-desc text-[10px] text-gray-400">/ {b.total} 天</div>
             {b.upcoming && (
-              <div className="text-[10px] text-emerald-600 mt-0.5 whitespace-normal">{b.upcoming.year} 年度特休 {b.upcoming.amount} 天將於 1/1 生效</div>
+              <div className="text-[10px] text-emerald-600 mt-0.5 whitespace-normal">{upcomingAnnualText(b.upcoming)}</div>
             )}
           </div>
         ))}
@@ -41,7 +43,7 @@ export function BalanceSummary({ balances }: { balances: Balance[] }) {
                   <span className="font-bold text-gray-900">{b.remaining}</span>
                   <span className="text-gray-400 ml-1">/ {b.total} 天</span>
                   {b.upcoming && (
-                    <div className="text-[10px] text-emerald-600 mt-0.5">{b.upcoming.year} 年度特休 {b.upcoming.amount} 天將於 1/1 生效</div>
+                    <div className="text-[10px] text-emerald-600 mt-0.5">{upcomingAnnualText(b.upcoming)}</div>
                   )}
                 </div>
               </div>

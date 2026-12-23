@@ -15,3 +15,8 @@ export function isSelectable(balance: YearlyBalance, startDate?: Date): boolean 
   if (startDate) return remainingForYear(balance, startDate) > 0
   return balance.remaining > 0 || Object.values(balance.remainingByYear).some((r) => r > 0)
 }
+
+// 首頁特休下方：明年特休發放後就能預請，不必等 1/1
+export function upcomingAnnualText(u: { year: number; amount: number; booked: number }): string {
+  return `${u.year} 年特休 ${u.amount} 天已發放，${u.booked > 0 ? `已預請 ${u.booked} 天` : "現在就能預請"}`
+}

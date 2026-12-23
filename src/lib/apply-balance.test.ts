@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest"
-import { remainingForYear, isSelectable } from "./apply-balance"
+import { remainingForYear, isSelectable, upcomingAnnualText } from "./apply-balance"
 
 // 2026-12 實例：今年剩 1 天，明年 14 天已於 12/1 發放（2027-01-01 生效）
 const annual = { remaining: 1, remainingByYear: { 2026: 1, 2027: 15 } }
@@ -35,5 +35,12 @@ describe("isSelectable", () => {
   })
   it("兩年都沒有 → 不可選", () => {
     expect(isSelectable({ remaining: 0, remainingByYear: { 2026: 0, 2027: 0 } })).toBe(false)
+  })
+})
+
+describe("upcomingAnnualText", () => {
+  it("說明已可預請；有預請時列出天數", () => {
+    expect(upcomingAnnualText({ year: 2027, amount: 15, booked: 0 })).toBe("2027 年特休 15 天已發放，現在就能預請")
+    expect(upcomingAnnualText({ year: 2027, amount: 14, booked: 5 })).toBe("2027 年特休 14 天已發放，已預請 5 天")
   })
 })
