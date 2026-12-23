@@ -57,7 +57,11 @@ export default async function ApplyLeavePage(props: { searchParams: Promise<{ ed
       leaveTypes
         .filter(lt => !(user.gender === "MALE" && lt.name.includes("生理假")))
         .map(async (lt) => {
-          const bal = await getUserLeaveBalance(user.id, lt.id)
+          // 日曆可選到明年 1 月：明年的假要用明年 1/1 起算的餘額（與 applyLeave 以開始日為準一致）
+          const [bal, nextYearBal] = await Promise.all([
+            getUserLeaveBalance(user.id, lt.id),
+            getUserLeaveBalance(user.id, lt.id, startOfYearUTC(year + 1)),
+          ])
           return {
             id: lt.id,
             name: lt.name,
@@ -65,6 +69,7 @@ export default async function ApplyLeavePage(props: { searchParams: Promise<{ ed
             total: bal.total,
             used: bal.used,
             remaining: bal.remaining,
+            remainingByYear: { [year]: bal.remaining, [year + 1]: nextYearBal.remaining },
             // 是否需證明文件（婚假 / 喪假）；前端用來顯示提示與決定附件區行為
             requireProof: lt.requireProof,
           }
@@ -72,11 +77,12 @@ export default async function ApplyLeavePage(props: { searchParams: Promise<{ ed
   )
 
   // Fetch holidays to pass to client to highlight/disable in calendar
+  // 日曆可選到明年 1 月，所以要含明年的國定假日
   const holidays = await prisma.holiday.findMany({
     where: {
       date: {
         gte: startOfYearUTC(year),
-        lt: startOfYearUTC(year + 1)
+        lt: startOfYearUTC(year + 2)
       }
     }
   })

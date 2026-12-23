@@ -9,6 +9,7 @@ import { applyLeave, updateLeave } from "@/app/actions/leave"
 import { useRouter } from "next/navigation"
 import toast from "react-hot-toast"
 import { AttachmentManager } from "@/app/components/AttachmentManager"
+import { remainingForYear, hasAnyRemaining } from "@/lib/apply-balance"
 
 // 附件限制：與 src/lib/gcs.ts、AttachmentManager.tsx 一致（client 不能 import server-only 模組，故 local 宣告）
 const ATTACH_ALLOWED_MIMES = [
@@ -30,6 +31,7 @@ type Balance = {
   id: string
   name: string
   remaining: number
+  remainingByYear: Record<number, number>
   // 是否需要上傳證明文件（婚假 / 喪假等）
   requireProof: boolean
 }
@@ -128,6 +130,9 @@ export function LeaveForm({ balances, holidayDates, editTarget, coworkers }: { b
   const duration = calculateFrontendDays(range?.from, range?.to);
 
   const selectedBalance = balances.find(b => b.id === leaveTypeId);
+  // 依請假開始日的年度顯示／檢查餘額；選到明年時標示年度
+  const isOtherYear = !!range?.from && range.from.getFullYear() !== new Date().getFullYear()
+  const remainingLabel = isOtherYear ? `${range!.from!.getFullYear()} 年剩餘` : "剩餘"
 
   const isAnnual = selectedBalance?.name.includes("特休");
   const showWarning = isAnnual && duration >= 3;
@@ -222,8 +227,8 @@ export function LeaveForm({ balances, holidayDates, editTarget, coworkers }: { b
     const sameLeaveTypeAsEdit = editTarget && editTarget.leaveTypeId === leaveTypeId
     const oldDurationCredit = sameLeaveTypeAsEdit ? editTarget.oldDuration : 0
 
-    if (selectedBalance && duration > selectedBalance.remaining + oldDurationCredit) {
-      const available = selectedBalance.remaining + oldDurationCredit
+    const available = selectedBalance ? remainingForYear(selectedBalance, range.from) + oldDurationCredit : 0
+    if (selectedBalance && duration > available) {
       setModalTitle(`${selectedBalance.name}不足`)
       setErrorMsg(`您選了 ${duration} 天，但 ${selectedBalance.name} 目前最多只能 ${available} 天`)
       const modal = document.getElementById('insufficient_balance_modal') as HTMLDialogElement
@@ -334,22 +339,22 @@ export function LeaveForm({ balances, holidayDates, editTarget, coworkers }: { b
           <label className="fieldset-label font-medium mt-2">選擇假別</label>
           <details className="dropdown w-full">
             <summary className="btn w-full justify-between bg-white border-gray-300">
-              {selectedBalance ? `${selectedBalance.name} (剩餘 ${selectedBalance.remaining} 天)` : "請選擇假別"}
+              {selectedBalance ? `${selectedBalance.name} (${remainingLabel} ${remainingForYear(selectedBalance, range?.from)} 天)` : "請選擇假別"}
               <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 opacity-50" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" /></svg>
             </summary>
             <ul className="menu dropdown-content bg-base-100 rounded-box z-[1] w-full p-2 shadow-xl border border-gray-100 mt-1">
               {balances.map(b => (
                 <li key={b.id}>
                   <a 
-                    className={b.remaining <= 0 ? "opacity-50 pointer-events-none" : ""} 
+                    className={!hasAnyRemaining(b) ? "opacity-50 pointer-events-none" : ""} 
                     onClick={() => {
-                      if (b.remaining > 0) setLeaveTypeId(b.id);
+                      if (hasAnyRemaining(b)) setLeaveTypeId(b.id);
                       // Close dropdown
                       const details = document.querySelector('details.dropdown[open]');
                       if (details) details.removeAttribute('open');
                     }}
                   >
-                    {b.name} <span className="text-xs text-gray-500 ml-auto">剩餘 {b.remaining} 天</span>
+                    {b.name} <span className="text-xs text-gray-500 ml-auto">{remainingLabel} {remainingForYear(b, range?.from)} 天</span>
                   </a>
                 </li>
               ))}

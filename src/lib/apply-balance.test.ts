@@ -1,0 +1,33 @@
+import { describe, it, expect } from "vitest"
+import { remainingForYear, hasAnyRemaining } from "./apply-balance"
+
+// 2026-12 實例：今年剩 1 天，明年 14 天已於 12/1 發放（2027-01-01 生效）
+const annual = { remaining: 1, remainingByYear: { 2026: 1, 2027: 15 } }
+
+describe("remainingForYear", () => {
+  it("還沒選日期 → 今年餘額", () => {
+    expect(remainingForYear(annual)).toBe(1)
+  })
+  it("請今年的假 → 今年餘額", () => {
+    expect(remainingForYear(annual, new Date(2026, 11, 31))).toBe(1)
+  })
+  it("請明年 1 月的假 → 明年餘額（含已發放的明年特休）", () => {
+    expect(remainingForYear(annual, new Date(2027, 0, 1))).toBe(15)
+    expect(remainingForYear(annual, new Date(2027, 0, 11))).toBe(15)
+  })
+  it("明年餘額為 0 時不會退回今年餘額", () => {
+    expect(remainingForYear({ remaining: 3, remainingByYear: { 2026: 3, 2027: 0 } }, new Date(2027, 0, 11))).toBe(0)
+  })
+  it("沒有該年資料 → 今年餘額", () => {
+    expect(remainingForYear(annual, new Date(2025, 11, 31))).toBe(1)
+  })
+})
+
+describe("hasAnyRemaining", () => {
+  it("今年用完但明年有 → 仍可選這個假別", () => {
+    expect(hasAnyRemaining({ remaining: 0, remainingByYear: { 2026: 0, 2027: 14 } })).toBe(true)
+  })
+  it("兩年都沒有 → 不可選", () => {
+    expect(hasAnyRemaining({ remaining: 0, remainingByYear: { 2026: 0, 2027: 0 } })).toBe(false)
+  })
+})
