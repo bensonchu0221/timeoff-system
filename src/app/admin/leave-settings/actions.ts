@@ -1,6 +1,7 @@
 "use server"
 
 import { prisma } from "@/lib/db"
+import { currentYearTaipei } from "@/lib/date-format"
 import { auth } from "@/auth"
 import { logAudit } from "@/lib/audit"
 import { revalidatePath } from "next/cache"
@@ -147,7 +148,7 @@ export async function updateUserTotalBalance(data: FormData) {
   const userId = data.get("userId") as string
   const leaveTypeId = data.get("leaveTypeId") as string
   const totalQuota = Number(data.get("totalQuota"))
-  const year = new Date().getFullYear()
+  const year = currentYearTaipei()
 
   if (!userId || !leaveTypeId || isNaN(totalQuota)) throw new Error("Invalid input")
 

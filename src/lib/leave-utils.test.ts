@@ -491,6 +491,21 @@ describe("getUserLeaveBalance 特休（讀 grants）", () => {
     expect(next.total).toBe(30)
   })
 
+  it("未指定 asOf 時以台北日期為準：台北元旦 00:00 起就計入明年發放", async () => {
+    vi.mocked(prisma.annualLeaveGrant.findMany).mockResolvedValue([
+      { kind: "OPENING", effectiveAt: utcDate("2026-01-01"), amount: 12, year: null },
+      { kind: "ANNUAL", effectiveAt: utcDate("2027-01-01"), amount: 14, year: 2027 },
+    ] as never)
+    try {
+      vi.useFakeTimers({ now: new Date("2026-12-31T15:59:59Z") })
+      expect((await getUserLeaveBalance("u", "lt")).total).toBe(12)
+      vi.setSystemTime(new Date("2026-12-31T16:00:00Z"))
+      expect((await getUserLeaveBalance("u", "lt")).total).toBe(26)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it("excludeRequestId：已用／待審都排除該張假單（修改假單用）", async () => {
     vi.mocked(prisma.annualLeaveGrant.findMany).mockResolvedValue([] as never)
     vi.mocked(prisma.userLeaveBalance.findMany).mockResolvedValue([] as never)

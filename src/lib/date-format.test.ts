@@ -1,10 +1,5 @@
-import { describe, it, expect } from "vitest"
-import {
-  formatTaipeiDate,
-  formatTaipeiDateISO,
-  startOfYearUTC,
-  todayStartUTCFromTaipei,
-} from "./date-format"
+import { describe, it, expect, vi, afterEach } from "vitest"
+import { formatTaipeiDate, formatTaipeiDateISO, startOfYearUTC, todayStartUTCFromTaipei, currentYearTaipei } from "./date-format"
 
 describe("startOfYearUTC", () => {
   it("回傳該年 1/1 的 UTC midnight", () => {
@@ -60,5 +55,17 @@ describe("todayStartUTCFromTaipei", () => {
     const d = todayStartUTCFromTaipei()
     const taipeiToday = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Taipei" })
     expect(d.toISOString().slice(0, 10)).toBe(taipeiToday)
+  })
+})
+
+describe("currentYearTaipei：台北跨年邊界", () => {
+  afterEach(() => { vi.useRealTimers() })
+  it.each([
+    ["2026-12-31T15:59:59Z", 2026], // 台北 12/31 23:59:59
+    ["2026-12-31T16:00:00Z", 2027], // 台北 1/1 00:00（UTC 仍是前一年）
+    ["2027-01-01T00:00:00Z", 2027], // 台北 1/1 08:00
+  ])("%s → %i", (now, year) => {
+    vi.useFakeTimers({ now: new Date(now) })
+    expect(currentYearTaipei()).toBe(year)
   })
 })

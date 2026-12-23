@@ -1,4 +1,5 @@
 import { auth } from "@/auth"
+import { currentYearTaipei } from "@/lib/date-format"
 import { prisma } from "@/lib/db"
 import { redirect } from "next/navigation"
 
@@ -18,7 +19,7 @@ export default async function ReportsPage() {
     return <div className="p-6 text-red-500">權限不足：您必須是管理員才能下載報表。</div>
   }
 
-  const currentYear = new Date().getFullYear()
+  const currentYear = currentYearTaipei()
   const availableYears = [currentYear - 1, currentYear, currentYear + 1]
 
   return (

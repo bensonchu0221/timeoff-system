@@ -84,7 +84,7 @@ export default async function LeaveSettingsPage() {
   }))
 
   // 對每筆顯示用 row，算出「目前可請」與「移除 override 後的基準」
-  const now = new Date()
+  const now = todayStartUTCFromTaipei()
   const rows: OverrideTableRow[] = await Promise.all(
     Array.from(latestByPair.values())
       .sort((a, b) => (a.user.name || "").localeCompare(b.user.name || ""))

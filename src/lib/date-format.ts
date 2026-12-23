@@ -27,3 +27,9 @@ export function todayStartUTCFromTaipei(): Date {
   const [y, m, d] = todayStr.split("-").map(Number)
   return new Date(Date.UTC(y, m - 1, d))
 }
+
+// 台北時區的「今年」。正式環境的 server 跑 UTC，直接用 new Date().getFullYear()
+// 會在台北元旦 00:00～08:00 之間得到前一年。
+export function currentYearTaipei(): number {
+  return todayStartUTCFromTaipei().getUTCFullYear()
+}

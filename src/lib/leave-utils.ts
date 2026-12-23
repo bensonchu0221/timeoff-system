@@ -1,6 +1,6 @@
 import { prisma } from "./db"
 import { PartOfDay, Prisma } from "@prisma/client"
-import { startOfYearUTC } from "./date-format"
+import { startOfYearUTC, todayStartUTCFromTaipei } from "./date-format"
 import { sumGrantTotal, isAnnualLeaveTypeName } from "./annual-grant-calc"
 
 // 一律以 UTC 解讀日期，避免伺服器時區（UTC vs UTC+8）造成國定假日比對位移
@@ -126,7 +126,7 @@ export function addYearsUTC(d: Date, years: number): Date {
 export async function getUserLeaveBalance(
   userId: string,
   leaveTypeId: string,
-  asOf: Date = new Date(),
+  asOf: Date = todayStartUTCFromTaipei(),
   db: Prisma.TransactionClient = prisma,
   excludeRequestId?: string,
 ): Promise<{ total: number, used: number, pending: number, pendingFirst: number, pendingSecond: number, remaining: number }> {

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
+import { currentYearTaipei } from "@/lib/date-format"
 import { prisma } from "@/lib/db"
 import { getUserLeaveBalance } from "@/lib/leave-utils"
 import { reviewLeaveAsUser } from "@/app/actions/leave"
@@ -239,7 +240,7 @@ async function handleBindingAttempt(
 }
 
 async function handleBalanceQuery(replyToken: string, userId: string): Promise<void> {
-  const year = new Date().getFullYear()
+  const year = currentYearTaipei()
   const leaveTypes = await prisma.leaveType.findMany({
     where: { isActive: true },
     orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],

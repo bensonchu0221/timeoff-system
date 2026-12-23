@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { auth } from "@/auth"
 import { prisma } from "@/lib/db"
 import { getUserLeaveBalance } from "@/lib/leave-utils"
-import { formatTaipeiDate, startOfYearUTC } from "@/lib/date-format"
+import { formatTaipeiDate, startOfYearUTC, currentYearTaipei } from "@/lib/date-format"
 import ExcelJS from "exceljs"
 import JSZip from "jszip"
 import { activeUserWhere } from "@/lib/employment"
@@ -22,7 +22,7 @@ export async function GET(req: NextRequest) {
 
     const { searchParams } = new URL(req.url)
     const yearParam = searchParams.get("year")
-    const year = yearParam ? parseInt(yearParam, 10) : new Date().getFullYear()
+    const year = yearParam ? parseInt(yearParam, 10) : currentYearTaipei()
 
     if (isNaN(year)) {
       return NextResponse.json({ error: "Invalid year parameter" }, { status: 400 })

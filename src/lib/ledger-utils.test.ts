@@ -5,6 +5,7 @@ const mockPrisma = vi.hoisted(() => ({
   user: { findUnique: vi.fn() },
   annualLeaveGrant: { findMany: vi.fn() },
   leaveRequest: { findMany: vi.fn() },
+  userLeaveBalance: { findUnique: vi.fn() },
 }))
 vi.mock("./db", () => ({ prisma: mockPrisma }))
 
@@ -67,5 +68,21 @@ describe("getLeaveLedger 特休（讀 grants）", () => {
     ])
     const events = await getLeaveLedger("u", "lt")
     expect(events.find((e) => e.id === "grant-g3")?.type).toBe("USAGE")
+  })
+})
+
+describe("getLeaveLedger 非特休", () => {
+  it("台北元旦凌晨（UTC 仍是前一年）→ 列新年度的額度", async () => {
+    vi.clearAllMocks()
+    mockPrisma.leaveType.findUnique.mockResolvedValue({ id: "sick", name: "病假", defaultDays: 30 })
+    mockPrisma.user.findUnique.mockResolvedValue({ id: "u", hireDate: d("2023-08-14") })
+    mockPrisma.userLeaveBalance.findUnique.mockResolvedValue(null)
+    mockPrisma.leaveRequest.findMany.mockResolvedValue([])
+    try {
+      vi.useFakeTimers({ now: new Date("2026-12-31T16:30:00Z") })
+      expect((await getLeaveLedger("u", "sick")).map((e) => e.id)).toEqual(["grant-2027"])
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

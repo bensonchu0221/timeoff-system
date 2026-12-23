@@ -1,7 +1,7 @@
 import { auth } from "@/auth"
 import { prisma } from "@/lib/db"
 import { getUserLeaveBalance } from "@/lib/leave-utils"
-import { startOfYearUTC, formatTaipeiDateISO } from "@/lib/date-format"
+import { startOfYearUTC, formatTaipeiDateISO, currentYearTaipei } from "@/lib/date-format"
 import { redirect } from "next/navigation"
 import { LeaveForm, EditTarget } from "./LeaveForm"
 import { activeUserWhere } from "@/lib/employment"
@@ -43,7 +43,7 @@ export default async function ApplyLeavePage(props: { searchParams: Promise<{ ed
     orderBy: [{ department: { sortOrder: "asc" } }, { name: "asc" }],
   })
 
-  const year = new Date().getFullYear()
+  const year = currentYearTaipei()
   // 依後台「假別管理」的拖拉順序；表單預設選第一個
   const leaveTypes = await prisma.leaveType.findMany({
     where: { isActive: true },
@@ -106,7 +106,7 @@ export default async function ApplyLeavePage(props: { searchParams: Promise<{ ed
       </div>
 
       <div className="bg-white rounded-lg shadow border border-gray-200 overflow-hidden">
-        <LeaveForm balances={balances} holidayDates={holidayDates} editTarget={editTarget} coworkers={coworkers} />
+        <LeaveForm balances={balances} holidayDates={holidayDates} editTarget={editTarget} coworkers={coworkers} currentYear={year} />
       </div>
     </div>
   )

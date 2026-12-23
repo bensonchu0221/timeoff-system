@@ -1,7 +1,7 @@
 import { auth } from "@/auth"
 import { prisma } from "@/lib/db"
 import { getUserLeaveBalance } from "@/lib/leave-utils"
-import { formatTaipeiDate, formatTaipeiDateISO, startOfYearUTC, todayStartUTCFromTaipei } from "@/lib/date-format"
+import { formatTaipeiDate, formatTaipeiDateISO, startOfYearUTC, todayStartUTCFromTaipei, currentYearTaipei } from "@/lib/date-format"
 import { Calendar, Info } from "lucide-react"
 import Link from "next/link"
 import { YearlyHeatmap } from "./components/YearlyHeatmap"
@@ -30,7 +30,7 @@ export default async function DashboardPage() {
     )
   }
 
-  const year = new Date().getFullYear()
+  const year = currentYearTaipei()
 
   // Impersonate 模式：admin 以員工視角檢視時，額外顯示資料庫 id 方便除錯
   const isImpersonating = !!(session as any).impersonating
@@ -60,7 +60,7 @@ export default async function DashboardPage() {
 
   // 已寫入、尚未生效的明年特休（顯示「將於 1/1 生效」）
   const upcoming = await prisma.annualLeaveGrant.findFirst({
-    where: { userId: user.id, kind: "ANNUAL", voidedAt: null, effectiveAt: { gt: new Date() } },
+    where: { userId: user.id, kind: "ANNUAL", voidedAt: null, effectiveAt: { gt: todayStart } },
     orderBy: { effectiveAt: "asc" },
     select: { year: true, amount: true },
   })

@@ -1,6 +1,7 @@
 "use server"
 
 import { prisma } from "@/lib/db"
+import { currentYearTaipei } from "@/lib/date-format"
 import { logAudit } from "@/lib/audit"
 import { requireAdmin } from "@/lib/admin-guard"
 import { grantOnHire, previewHireDateRecalc, voidGrantsAfterTermination, setOpening } from "@/lib/annual-grant"
@@ -14,7 +15,7 @@ import { offboardTerminatedUsers } from "@/lib/offboarding"
 function parseHireDate(value: string): Date {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
   const date = m ? new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))) : null
-  const maxYear = new Date().getUTCFullYear() + 1
+  const maxYear = currentYearTaipei() + 1
   if (!m || !date || date.toISOString().slice(0, 10) !== value || Number(m[1]) < 1980 || Number(m[1]) > maxYear) {
     throw new Error(`到職日不合理：${value}`)
   }

@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useTransition } from "react"
+import { currentYearTaipei, formatTaipeiDateISO } from "@/lib/date-format"
 import toast from "react-hot-toast"
 import {
   createLeaveType,
@@ -341,13 +342,7 @@ export function CreateAdjustmentForm({
 }) {
   const [isPending, startTransition] = useTransition()
   const [userId, setUserId] = useState("")
-  const [effectiveAt, setEffectiveAt] = useState(() => {
-    const d = new Date()
-    const y = d.getFullYear()
-    const m = String(d.getMonth() + 1).padStart(2, "0")
-    const day = String(d.getDate()).padStart(2, "0")
-    return `${y}-${m}-${day}`
-  })
+  const [effectiveAt, setEffectiveAt] = useState(() => formatTaipeiDateISO(new Date()))
   const [amount, setAmount] = useState("")
   const [reason, setReason] = useState("")
 
@@ -493,7 +488,7 @@ export function SyncHolidaysForm() {
     })
   }
 
-  const currentYear = new Date().getFullYear()
+  const currentYear = currentYearTaipei()
 
   return (
     <form onSubmit={handleSubmit} className="flex gap-4 items-end bg-gray-50 p-4 rounded-md mt-6 border border-gray-100">

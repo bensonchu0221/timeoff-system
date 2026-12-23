@@ -20,7 +20,6 @@ export async function getLeaveLedger(userId: string, leaveTypeId: string): Promi
   if (!user) throw new Error("User not found")
 
   const isAnnualLeave = isAnnualLeaveTypeName(leaveType.name)
-  const now = new Date()
   const today = todayStartUTCFromTaipei()
 
   const events: Omit<LedgerEvent, "runningBalance">[] = []
@@ -68,7 +67,7 @@ export async function getLeaveLedger(userId: string, leaveTypeId: string): Promi
     }
   } else {
     // 非特休：曆年制（1/1 ～ 12/31），不管有無 hireDate
-    const currentYear = now.getUTCFullYear()
+    const currentYear = today.getUTCFullYear()
     const override = await prisma.userLeaveBalance.findUnique({
       where: { userId_leaveTypeId_year: { userId, leaveTypeId, year: currentYear } },
     })

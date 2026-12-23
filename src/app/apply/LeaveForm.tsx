@@ -61,7 +61,7 @@ function parseDateString(s: string): Date {
   return new Date(y, m - 1, d)
 }
 
-export function LeaveForm({ balances, holidayDates, editTarget, coworkers }: { balances: Balance[], holidayDates: string[], editTarget?: EditTarget, coworkers: Coworker[] }) {
+export function LeaveForm({ balances, holidayDates, editTarget, coworkers, currentYear }: { balances: Balance[], holidayDates: string[], editTarget?: EditTarget, coworkers: Coworker[], currentYear: number }) {
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
 
@@ -130,7 +130,7 @@ export function LeaveForm({ balances, holidayDates, editTarget, coworkers }: { b
 
   const selectedBalance = balances.find(b => b.id === leaveTypeId);
   // 依請假開始日的年度顯示／檢查餘額；選到明年時標示年度
-  const isOtherYear = !!range?.from && range.from.getFullYear() !== new Date().getFullYear()
+  const isOtherYear = !!range?.from && range.from.getFullYear() !== currentYear
   const remainingLabel = isOtherYear ? `${range!.from!.getFullYear()} 年剩餘` : "剩餘"
 
   const isAnnual = selectedBalance?.name.includes("特休");
@@ -302,10 +302,10 @@ export function LeaveForm({ balances, holidayDates, editTarget, coworkers }: { b
           onSelect={setRange}
           locale={zhTW}
           numberOfMonths={2}
-          fromMonth={new Date(new Date().getFullYear(), 0)}
-          toMonth={new Date(new Date().getFullYear() + 1, 0)}
-          fromDate={new Date(new Date().getFullYear(), 0, 1)}
-          toDate={new Date(new Date().getFullYear() + 1, 0, 31)}
+          fromMonth={new Date(currentYear, 0)}
+          toMonth={new Date(currentYear + 1, 0)}
+          fromDate={new Date(currentYear, 0, 1)}
+          toDate={new Date(currentYear + 1, 0, 31)}
           disabled={[{ dayOfWeek: [0, 6] }, ...publicHolidays]}
           modifiers={{ holiday: publicHolidays }}
           modifiersStyles={{
@@ -321,7 +321,7 @@ export function LeaveForm({ balances, holidayDates, editTarget, coworkers }: { b
             * 灰色日期為週末，紅色為國定假日（皆不計入請假天數）
           </p>
           <p className="text-xs text-gray-400">
-            日曆範圍限定為 {new Date().getFullYear()} 年 1 月至 {new Date().getFullYear() + 1} 年 1 月
+            日曆範圍限定為 {currentYear} 年 1 月至 {currentYear + 1} 年 1 月
           </p>
         </div>
       </div>
