@@ -9,7 +9,7 @@ import { applyLeave, updateLeave } from "@/app/actions/leave"
 import { useRouter } from "next/navigation"
 import toast from "react-hot-toast"
 import { AttachmentManager } from "@/app/components/AttachmentManager"
-import { remainingForYear, hasAnyRemaining } from "@/lib/apply-balance"
+import { remainingForYear, isSelectable } from "@/lib/apply-balance"
 
 // 附件限制：與 src/lib/gcs.ts、AttachmentManager.tsx 一致（client 不能 import server-only 模組，故 local 宣告）
 const ATTACH_ALLOWED_MIMES = [
@@ -45,7 +45,6 @@ export type EditTarget = {
   partOfDay: PartOfDay
   endPartOfDay: PartOfDay
   reason: string | null
-  oldDuration: number  // 舊的 durationDays，用於前端餘額預檢時加回
   backupId: string | null
 }
 
@@ -222,12 +221,8 @@ export function LeaveForm({ balances, holidayDates, editTarget, coworkers }: { b
       return
     }
 
-    // 修改模式下，舊單的天數已算在 selectedBalance.remaining 之外（屬於 pending），
-    // 因此計算可用天數時要加回來；只在「同一個假別」時加回，換假別則不加
-    const sameLeaveTypeAsEdit = editTarget && editTarget.leaveTypeId === leaveTypeId
-    const oldDurationCredit = sameLeaveTypeAsEdit ? editTarget.oldDuration : 0
-
-    const available = selectedBalance ? remainingForYear(selectedBalance, range.from) + oldDurationCredit : 0
+    // 修改模式的餘額已由後端排除舊單，不需再加回
+    const available = selectedBalance ? remainingForYear(selectedBalance, range.from) : 0
     if (selectedBalance && duration > available) {
       setModalTitle(`${selectedBalance.name}不足`)
       setErrorMsg(`您選了 ${duration} 天，但 ${selectedBalance.name} 目前最多只能 ${available} 天`)
@@ -346,9 +341,9 @@ export function LeaveForm({ balances, holidayDates, editTarget, coworkers }: { b
               {balances.map(b => (
                 <li key={b.id}>
                   <a 
-                    className={!hasAnyRemaining(b) ? "opacity-50 pointer-events-none" : ""} 
+                    className={!isSelectable(b, range?.from) ? "opacity-50 pointer-events-none" : ""} 
                     onClick={() => {
-                      if (hasAnyRemaining(b)) setLeaveTypeId(b.id);
+                      if (isSelectable(b, range?.from)) setLeaveTypeId(b.id);
                       // Close dropdown
                       const details = document.querySelector('details.dropdown[open]');
                       if (details) details.removeAttribute('open');

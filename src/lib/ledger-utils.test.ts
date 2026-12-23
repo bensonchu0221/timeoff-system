@@ -22,10 +22,9 @@ describe("getLeaveLedger 特休（讀 grants）", () => {
     ])
   })
 
-  it("發放說明用 basis.text；未生效的不顯示；running balance 正確", async () => {
+  it("發放說明用 basis.text；running balance 正確", async () => {
     mockPrisma.annualLeaveGrant.findMany.mockResolvedValue([
-      { id: "g1", kind: "PRORATA", effectiveAt: d("2026-10-01"), amount: 2.5, basis: { text: "到職首年：剩 3 個月 × 10 ÷ 12 → 2.5 天" } },
-      { id: "g2", kind: "ANNUAL", effectiveAt: d("2099-01-01"), amount: 10, basis: { text: "未來" } },
+      { id: "g1", kind: "PRORATA", effectiveAt: d("2020-10-01"), amount: 2.5, basis: { text: "到職首年：剩 3 個月 × 10 ÷ 12 → 2.5 天" } },
     ])
     const events = await getLeaveLedger("u", "lt")
     expect(events.map((e) => e.description)).toEqual([
@@ -33,6 +32,20 @@ describe("getLeaveLedger 特休（讀 grants）", () => {
       "到職首年：剩 3 個月 × 10 ÷ 12 → 2.5 天",
     ])
     expect(events[0].runningBalance).toBe(1.5)
+  })
+
+  it("已發放但未生效的特休要列出並標示生效日，預請明年假後結餘才不會變負數", async () => {
+    mockPrisma.annualLeaveGrant.findMany.mockResolvedValue([
+      { id: "op", kind: "OPENING", effectiveAt: d("2020-01-01"), amount: 1, basis: { text: "期初 1" } },
+      { id: "next", kind: "ANNUAL", effectiveAt: d("2099-01-01"), amount: 14, basis: { text: "2099 年度" } },
+    ])
+    mockPrisma.leaveRequest.findMany.mockResolvedValue([
+      { id: "r1", startDate: d("2099-01-01"), endDate: d("2099-01-05"), durationDays: 5, status: "PENDING" },
+    ])
+    const events = await getLeaveLedger("u", "lt")
+    expect(events.map((e) => [e.id, e.runningBalance])).toEqual([["usage-r1", 10], ["grant-next", 15], ["grant-op", 1]])
+    expect(events[1].description).toBe("2099 年度\n（已發放，2099-01-01 生效）")
+    expect(events[2].description).toBe("期初 1")
   })
 
   it("有期初：期初日當天或之前的其他發放不列出（與餘額計算一致）", async () => {

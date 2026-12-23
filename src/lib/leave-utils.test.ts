@@ -8,6 +8,7 @@ vi.mock("./db", () => ({
     leaveType: { findUnique: vi.fn() },
     user: { findUnique: vi.fn() },
     annualLeaveGrant: { findMany: vi.fn() },
+    userLeaveBalance: { findMany: vi.fn() },
     leaveRequest: { aggregate: vi.fn(), findMany: vi.fn() },
   },
 }))
@@ -488,6 +489,19 @@ describe("getUserLeaveBalance 特休（讀 grants）", () => {
     expect(bal.total).toBe(16)
     const next = await getUserLeaveBalance("u", "lt", utcDate("2027-02-01"))
     expect(next.total).toBe(30)
+  })
+
+  it("excludeRequestId：已用／待審都排除該張假單（修改假單用）", async () => {
+    vi.mocked(prisma.annualLeaveGrant.findMany).mockResolvedValue([] as never)
+    vi.mocked(prisma.userLeaveBalance.findMany).mockResolvedValue([] as never)
+    for (const name of ["特休", "病假"]) {
+      vi.mocked(prisma.leaveType.findUnique).mockResolvedValue({ id: "lt", name, defaultDays: 10 } as never)
+      vi.mocked(prisma.leaveRequest.aggregate).mockClear()
+      await getUserLeaveBalance("u", "lt", utcDate("2027-01-11"), undefined, "r1")
+      const calls = vi.mocked(prisma.leaveRequest.aggregate).mock.calls
+      expect(calls).toHaveLength(3)
+      for (const [arg] of calls) expect(arg.where).toMatchObject({ id: { not: "r1" } })
+    }
   })
 
   it("沒有到職日 → 全 0", async () => {

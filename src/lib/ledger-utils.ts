@@ -1,5 +1,5 @@
 import { prisma } from "./db"
-import { formatTaipeiDate, formatTaipeiDateISO, startOfYearUTC } from "./date-format"
+import { formatTaipeiDate, formatTaipeiDateISO, startOfYearUTC, todayStartUTCFromTaipei } from "./date-format"
 import { isAnnualLeaveTypeName } from "./annual-grant-calc"
 
 export type LedgerEvent = {
@@ -21,6 +21,7 @@ export async function getLeaveLedger(userId: string, leaveTypeId: string): Promi
 
   const isAnnualLeave = isAnnualLeaveTypeName(leaveType.name)
   const now = new Date()
+  const today = todayStartUTCFromTaipei()
 
   const events: Omit<LedgerEvent, "runningBalance">[] = []
 
@@ -34,7 +35,6 @@ export async function getLeaveLedger(userId: string, leaveTypeId: string): Promi
     })
     const opening = grants.find((g) => g.kind === "OPENING")
     for (const g of grants) {
-      if (g.effectiveAt > now) continue // 未生效不顯示（明年發放在餘額卡片另行提示）
       // 與 sumGrantTotal 一致：有期初時，期初日當天或之前的其他發放已含在期初內
       if (opening && g.kind !== "OPENING" && g.effectiveAt <= opening.effectiveAt) continue
       const text = (g.basis as { text?: string } | null)?.text ?? `${g.kind} ${g.amount} 天`
@@ -43,7 +43,8 @@ export async function getLeaveLedger(userId: string, leaveTypeId: string): Promi
         date: g.effectiveAt,
         type: g.amount >= 0 ? "GRANT" : "USAGE",
         leaveTypeName: leaveType.name,
-        description: text,
+        // 未生效的也列出：預請的明年假會列為扣除，不列發放的話結餘會變負數
+        description: g.effectiveAt > today ? `${text}\n（已發放，${formatTaipeiDateISO(g.effectiveAt)} 生效）` : text,
         amount: g.amount,
       })
     }

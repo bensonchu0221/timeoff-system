@@ -552,10 +552,10 @@ export async function updateLeave(requestId: string, data: {
     return { error: `${targetTypeName}需到職滿 3 個月後才能申請。` };
   }
 
-  // 額度檢查：若假別未變，舊單的天數已計入 pending、需加回；若假別改了，新假別的 pending 不含本單
+  // 額度檢查：直接排除本單再算。不可手動加回舊天數——跨年改期時舊單不在目標年度的 pending 裡，加回會超扣
   const leaveTypeChanged = data.leaveTypeId !== request.leaveTypeId;
-  const balance = await getUserLeaveBalance(userId, data.leaveTypeId, start);
-  const allowedNewDuration = leaveTypeChanged ? balance.remaining : balance.remaining + request.durationDays;
+  const balance = await getUserLeaveBalance(userId, data.leaveTypeId, start, undefined, requestId);
+  const allowedNewDuration = balance.remaining;
   if (newDuration > allowedNewDuration) {
     const newLeaveType = await prisma.leaveType.findUnique({ where: { id: data.leaveTypeId } });
     const newLeaveTypeName = newLeaveType?.name || "該假別";

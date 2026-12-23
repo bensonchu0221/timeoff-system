@@ -11,6 +11,7 @@ const mockPrisma = vi.hoisted(() => ({
   $transaction: vi.fn(),
 }))
 const mockBalance = vi.hoisted(() => vi.fn())
+const mockDuration = vi.hoisted(() => vi.fn(async () => 1))
 const mockAudit = vi.hoisted(() => vi.fn(async (_p: { payload?: Record<string, unknown> }) => {}))
 const mockAuth = vi.hoisted(() => vi.fn(async () => ({ user: { id: "emp" } })))
 
@@ -34,7 +35,7 @@ vi.mock("@/lib/line", () => ({
 vi.mock("@/lib/date-format", () => ({ todayStartUTCFromTaipei: () => new Date("2026-10-01T00:00:00Z") }))
 vi.mock("@/lib/leave-utils", () => ({
   getUserLeaveBalance: mockBalance,
-  calculateDurationDays: vi.fn(async () => 1),
+  calculateDurationDays: mockDuration,
   monthsBetween: (a: Date, b: Date) => (b.getUTCFullYear() - a.getUTCFullYear()) * 12 + (b.getUTCMonth() - a.getUTCMonth()) - (b.getUTCDate() < a.getUTCDate() ? 1 : 0),
   partsOfDayConflict: () => false,
   findAnnualShortfall: vi.fn(async () => null),
@@ -100,5 +101,31 @@ describe("updateLeave：改假別時套用與申請時相同的限制", () => {
     const r = await updateLeave("r1", { ...base, leaveTypeId: "lt-annual" })
     expect(r).toEqual({ error: "特休需到職滿 3 個月後才能申請。" })
     expect(mockPrisma.leaveRequest.update).not.toHaveBeenCalled()
+  })
+})
+
+describe("updateLeave：額度檢查排除被修改的假單，不手動加回天數", () => {
+  const sick = () => pending({ durationDays: 2, startDate: d("2026-12-28"), endDate: d("2026-12-29"), leaveType: { name: "病假" } })
+  const toNextYear = { leaveTypeId: "lt", startDate: "2027-01-11", endDate: "2027-01-13", partOfDay: "ALL_DAY" as const }
+
+  it("今年 2 天病假改成明年 3 天、明年只剩 1 天 → 擋下", async () => {
+    mockPrisma.leaveRequest.findUnique.mockResolvedValue(sick())
+    mockPrisma.leaveType.findUnique.mockResolvedValue({ id: "lt", name: "病假" })
+    mockDuration.mockResolvedValueOnce(3)
+    mockBalance.mockResolvedValue({ total: 10, used: 9, pending: 0, pendingFirst: 0, pendingSecond: 0, remaining: 1 })
+    const r = await updateLeave("r1", toNextYear)
+    expect(r).toEqual({ error: "病假不足！修改後需要 3 天，但 病假 目前最多可改為 1 天。" })
+    expect(mockPrisma.leaveRequest.update).not.toHaveBeenCalled()
+    expect(mockBalance).toHaveBeenCalledWith("emp", "lt", d("2027-01-11"), undefined, "r1")
+  })
+
+  it("排除舊單後額度剛好足夠 → 可修改", async () => {
+    mockPrisma.leaveRequest.findUnique.mockResolvedValue(sick())
+    mockPrisma.leaveType.findUnique.mockResolvedValue({ id: "lt", name: "病假" })
+    mockDuration.mockResolvedValueOnce(3)
+    mockBalance.mockResolvedValue({ total: 10, used: 7, pending: 0, pendingFirst: 0, pendingSecond: 0, remaining: 3 })
+    const r = await updateLeave("r1", toNextYear)
+    expect(r).toEqual({ success: true })
+    expect(mockPrisma.leaveRequest.update).toHaveBeenCalled()
   })
 })

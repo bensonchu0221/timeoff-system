@@ -31,7 +31,6 @@ export default async function ApplyLeavePage(props: { searchParams: Promise<{ ed
         partOfDay: target.partOfDay,
         endPartOfDay: target.endPartOfDay,
         reason: target.reason,
-        oldDuration: target.durationDays,
         backupId: target.backupId,
       }
     }
@@ -58,9 +57,10 @@ export default async function ApplyLeavePage(props: { searchParams: Promise<{ ed
         .filter(lt => !(user.gender === "MALE" && lt.name.includes("生理假")))
         .map(async (lt) => {
           // 日曆可選到明年 1 月：明年的假要用明年 1/1 起算的餘額（與 applyLeave 以開始日為準一致）
+          // 修改模式：排除被修改的單，餘額即為「這張單最多可改成幾天」（與 updateLeave 一致）
           const [bal, nextYearBal] = await Promise.all([
-            getUserLeaveBalance(user.id, lt.id),
-            getUserLeaveBalance(user.id, lt.id, startOfYearUTC(year + 1)),
+            getUserLeaveBalance(user.id, lt.id, undefined, undefined, editTarget?.id),
+            getUserLeaveBalance(user.id, lt.id, startOfYearUTC(year + 1), undefined, editTarget?.id),
           ])
           return {
             id: lt.id,

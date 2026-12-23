@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest"
-import { remainingForYear, hasAnyRemaining } from "./apply-balance"
+import { remainingForYear, isSelectable } from "./apply-balance"
 
 // 2026-12 實例：今年剩 1 天，明年 14 天已於 12/1 發放（2027-01-01 生效）
 const annual = { remaining: 1, remainingByYear: { 2026: 1, 2027: 15 } }
@@ -23,11 +23,17 @@ describe("remainingForYear", () => {
   })
 })
 
-describe("hasAnyRemaining", () => {
-  it("今年用完但明年有 → 仍可選這個假別", () => {
-    expect(hasAnyRemaining({ remaining: 0, remainingByYear: { 2026: 0, 2027: 14 } })).toBe(true)
+describe("isSelectable", () => {
+  const usedUp = { remaining: 0, remainingByYear: { 2026: 0, 2027: 14 } }
+  it("還沒選日期、今年用完但明年有 → 仍可選這個假別", () => {
+    expect(isSelectable(usedUp)).toBe(true)
+  })
+  it("已選日期 → 只看那一年的餘額", () => {
+    expect(isSelectable(usedUp, new Date(2026, 11, 24))).toBe(false)
+    expect(isSelectable(usedUp, new Date(2027, 0, 11))).toBe(true)
+    expect(isSelectable({ remaining: 3, remainingByYear: { 2026: 3, 2027: 0 } }, new Date(2027, 0, 11))).toBe(false)
   })
   it("兩年都沒有 → 不可選", () => {
-    expect(hasAnyRemaining({ remaining: 0, remainingByYear: { 2026: 0, 2027: 0 } })).toBe(false)
+    expect(isSelectable({ remaining: 0, remainingByYear: { 2026: 0, 2027: 0 } })).toBe(false)
   })
 })
